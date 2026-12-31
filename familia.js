@@ -1,4 +1,11 @@
 // Casa em Dia: login, família e sincronização. Carregar DEPOIS do script principal.
+// aceita o endereço com ou sem /rest/v1/ no final
+const BASE=SB_URL.trim().replace(/\/(rest\/v1)?\/*$/,"");
+sb=function(caminho,metodo="GET",corpo){
+ const h={apikey:SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"};
+ if(token)h.Authorization="Bearer "+token;
+ return fetch(BASE+caminho,{method:metodo,headers:h,body:corpo&&JSON.stringify(corpo),cache:"no-store"});
+};
 const SESSAO="casa-sessao", PARTES=["produtos","compras","lista","orcamento","perdas","fotos"];
 const vazio=()=>({produtos:{},compras:[],lista:[],orcamento:0,perdas:[],fotos:{}});
 let sessao=null, modo="entrar", sincronizando=false, renovando=null, timer;
@@ -49,7 +56,7 @@ const resumo=d=>({...d,fotos:Object.fromEntries(Object.entries(d.fotos).map(([k,
 async function api(caminho,metodo="GET",corpo,tentou){
  const h={apikey:SB_KEY,"Content-Type":"application/json",Prefer:"return=representation"};
  if(sessao?.access_token)h.Authorization="Bearer "+sessao.access_token;
- const r=await fetch(SB_URL+caminho,{method:metodo,headers:h,body:corpo&&JSON.stringify(corpo),cache:"no-store"});
+ const r=await fetch(BASE+caminho,{method:metodo,headers:h,body:corpo&&JSON.stringify(corpo),cache:"no-store"});
  if(r.status===401&&!tentou&&sessao?.refresh_token){await renovar();return api(caminho,metodo,corpo,true)}
  const d=await r.json().catch(()=>null);
  if(!r.ok)throw new Error(d?.msg||d?.message||d?.error_description||"Erro "+r.status);
@@ -57,7 +64,7 @@ async function api(caminho,metodo="GET",corpo,tentou){
 }
 function renovar(){
  return renovando??=(async()=>{
-  const r=await fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:sessao.refresh_token})});
+  const r=await fetch(BASE+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:sessao.refresh_token})});
   if(r.status===400||r.status===401){sessao=null;localStorage.removeItem(SESSAO);desenhar();throw new Error("Entre novamente.")}
   if(!r.ok)throw new Error("Sem conexão.");
   const d=await r.json();
