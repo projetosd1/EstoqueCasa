@@ -3,60 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Despensa da Mãe</title>
+<title>Casa em Dia</title>
 <meta name="theme-color" content="#14665a">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap">
 <style>
-:root{--azul:#14665a;--fundo:#eef4f7;--card:#fff;--txt:#172b3a;--amarelo:#ffd23f;--verm:#b3261e;color-scheme:light}
+:root{--v:#0f6b57;--fundo:#f4f7f5;--txt:#14302a;--amarelo:#ffcf4a;--verm:#b3261e;color-scheme:light}
 *{box-sizing:border-box;margin:0}
-body{font:17px/1.4 system-ui,sans-serif;background:var(--fundo);color:var(--txt);padding:0 0 calc(80px + env(safe-area-inset-bottom))}
-header{background:var(--azul);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 16px}
-h1{font-size:1.4rem}h2{font-size:1.15rem;margin:18px 0 8px}
-main{max-width:600px;margin:auto;padding:12px}
-button,input,select,textarea{font:inherit;color:inherit;border-radius:10px;border:1px solid #b9c9d4;padding:11px;background:#fff}
-input,select,textarea{width:100%;margin:4px 0 10px}
-button{cursor:pointer}
-.p{background:var(--azul);color:#fff;border:0;width:100%;font-weight:700;margin-bottom:8px}
-.item{background:var(--card);border-radius:10px;padding:12px;margin-bottom:8px;border-bottom:4px solid #c5d5df}
-.item.baixo{border-bottom-color:var(--amarelo)}
-.linha{display:flex;justify-content:space-between;align-items:center;gap:8px}
+body{font:17px/1.45 Nunito,system-ui,sans-serif;background:var(--fundo);color:var(--txt);padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+header{background:var(--v);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 34px;text-align:center}
+h1{font-size:1.5rem;font-weight:900}h2{font-size:1.2rem;font-weight:900;margin:20px 0 10px}
+main{max-width:560px;margin:-20px auto 0;padding:0 14px}
+button,input,select,textarea{font:inherit;color:inherit;border:2px solid #d5e2dd;border-radius:14px;padding:12px;background:#fff;min-height:50px}
+button{font-weight:700;cursor:pointer}button:active{transform:scale(.97)}
+input,select,textarea{width:100%;margin:5px 0 12px}
+:focus-visible{outline:3px solid #e39b00;outline-offset:2px}
+.p{width:100%;background:var(--v);border-color:var(--v);color:#fff;font-size:1.1rem;margin:6px 0}
+.sec{width:100%;margin:6px 0;border-color:var(--v);color:var(--v)}
+.item,.heroi,details.extra{background:#fff;border-radius:18px;padding:14px;margin-bottom:10px;overflow-wrap:anywhere}
+.item.baixo{background:#fff6d6}
+.heroi{box-shadow:0 8px 22px #0f6b5726;text-align:center}
+.heroi strong{display:block;font-size:2.1rem;font-weight:900}
+.linha{display:flex;align-items:center;gap:10px}.linha>div{flex:1;min-width:0}
 small{display:block;opacity:.75}
-.aviso{background:var(--amarelo);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:600}
+.foto{width:62px;height:62px;object-fit:cover;border-radius:12px}
+.aviso{background:var(--amarelo);border-radius:14px;padding:11px 14px;margin-bottom:8px;font-weight:700}
 .ruim{color:var(--verm);font-weight:700}
 .setores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.setores button{padding:22px 8px;font-weight:700;border-bottom:5px solid var(--azul)}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #b9c9d4;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;border-radius:0;font-size:.85rem;padding:14px 2px}
-nav .on{color:var(--azul);font-weight:700;box-shadow:inset 0 3px var(--azul)}
-.foto{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none}
-.item .esq{justify-content:flex-start;align-items:flex-start}
-body{background:#f2f6f4}
-header{background:#14665a;border-radius:0 0 22px 22px;text-align:center}
-.p{background:#14665a;padding:15px;border-radius:14px;box-shadow:0 3px 0 #0c443c}
-button{min-height:46px;font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e39b00;outline-offset:2px}
-.item{border-radius:14px;border-bottom-color:#cfe0da;overflow-wrap:anywhere}
-.item.baixo{background:#fff8dc;border-bottom-color:var(--amarelo)}
-.setores button{border:0;border-radius:18px;border-bottom:5px solid #14665a}
-.setores span{display:block;font-size:2.2rem}
-.linha>div{flex:1;min-width:0}.linha>button{flex:none}
-.baixa{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.baixa input{width:64px;margin:0;text-align:center}
-.baixa button{min-width:46px}
-.baixa .dar{background:#14665a;color:#fff;border:0;flex:1}
+.setores button{padding:16px 8px;border:0;box-shadow:0 3px 10px #14302a14}
+.setores span{display:block;font-size:2.1rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.baixa{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.baixa input{width:84px;margin:0;text-align:center;font-weight:900}
+.baixa button{min-width:52px}.baixa .dar{flex:1;background:var(--v);color:#fff}
 .apagar{color:var(--verm);border:0;background:none}
-nav button{font-size:.75rem;padding:8px 0}
-nav i{display:block;font-style:normal;font-size:1.35rem}
-nav .on{color:#14665a;background:#e4f1ed;box-shadow:inset 0 3px #14665a}
-.barra{height:12px;background:#dde8e4;border-radius:8px;margin:6px 0;overflow:hidden}.barra div{height:100%;background:#14665a}
+.barra{height:14px;background:#dde8e4;border-radius:8px;margin:6px 0;overflow:hidden}.barra div{height:100%;background:var(--v)}
+#toast{position:fixed;left:16px;right:16px;bottom:100px;background:#14302a;color:#fff;border-radius:14px;padding:14px;text-align:center}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;box-shadow:0 -4px 16px #0000001a;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;font-size:.8rem;padding:4px 0}
+nav i{display:block;font-style:normal;font-size:1.5rem}
+nav .on{background:#dff0ea;color:var(--v)}
 </style>
 </head>
 <body>
-<header><h1>Despensa da Mãe</h1></header>
+<header><h1>Casa em Dia</h1></header>
 <main id="tela"></main>
 <nav id="nav"></nav>
+<div id="toast" role="status" hidden></div>
 <script>
 // SUPABASE: cole a Project URL e a chave publishable (ou anon). NUNCA a service_role/secret.
 const SB_URL = "";
@@ -110,7 +105,7 @@ function salvar(){
 }
 
 const chave=n=>n.trim().toLowerCase();
-const foto=n=>{const f=db.fotos[chave(n)];return f&&f.startsWith("data:image/")?`<img class="foto" alt="" src="${esc(f)}">`:""};
+const foto=n=>{const f=db.fotos[chave(n)];return f&&/^(data:image\/|https:\/\/images\.open\w+\.org\/)/.test(f)?`<img class="foto" alt="" src="${esc(f)}">`:""};
 const compras=n=>db.compras.filter(c=>chave(c.nome)===chave(n)&&c.preco>0);
 const maisBarato=n=>compras(n).sort((a,b)=>a.preco-b.preco)[0];
 const onde=c=>`${real(c.preco)} no ${esc(c.mercado||"mercado não informado")} em ${data(c.dia)}`;
@@ -135,7 +130,7 @@ function mercados(){
 }
 function rapido(i){
  const [n,set,cat]=RAPIDOS[i]||["","Hortifruti","Outros"];
- formulario();$("set").value=set;cats();$("cat").value=cat;$("un").value="kg";$("nome").value=n;
+ formulario();$("set").value=set;cats();$("cat").value=cat;$("un").value="kg";$("qtd").dataset.s=0.1;$("nome").value=n;
  const p=db.produtos["sem-"+chave(n).replace(/[^\p{L}\p{N}-]/gu,"")];
  if(p){$("un").value=p.un||"kg";$("min").value=p.min;$("semana").value=p.semana||""}
  precos();
@@ -186,7 +181,10 @@ function desenhar(){
   .map(([a,n])=>`<button class="${a===aba?"on":""}" onclick="ir('${a}')">${n}</button>`).join("");
  let h="";
  if(aba==="inicio"){
-  h=alertaOrc()+avisos()+`<div class="setores">`+[["validade","⏰","Use primeiro"],["orcamento","💰","Orçamento"],["graficos","📊","Gráficos"],["historico","🧾","Histórico"],["mercados","🏪","Mercados"],["desperdicio","🗑️","Desperdício"],["ajuda","💬","Ajuda"]].map(([a,i,n])=>`<button onclick="ir('${a}')"><span>${i}</span>${n}</button>`).join("")+"</div>";
+  const av=avisos(),lista=av?av.split(/(?=<div class="aviso)/):[];
+  h=`<div class="heroi">Gasto neste mês<strong>${real(gastoMes())}</strong><button class="p" onclick="ir('compra')">🛒 Fazer compras</button></div>`+alertaOrc()+
+  (lista.length?"<h2>Atenção</h2>"+lista.slice(0,3).join("")+(lista.length>3?`<details class="extra"><summary>Ver mais ${lista.length-3}</summary>${lista.slice(3).join("")}</details>`:""):"")+
+  `<h2>O que você quer ver?</h2><div class="setores">`+[["validade","⏰","Use primeiro"],["orcamento","💰","Orçamento"],["graficos","📊","Gráficos"],["historico","🧾","Histórico"],["mercados","🏪","Mercados"],["desperdicio","🗑️","Desperdício"],["ajuda","💬","Ajuda"]].map(([a,i,n])=>`<button onclick="ir('${a}')"><span>${i}</span>${n}</button>`).join("")+"</div>";
  }else if(aba==="validade"){h=telaValidade();
  }else if(aba==="orcamento"){h=telaOrcamento();
  }else if(aba==="graficos"){h=telaGraficos();
@@ -227,37 +225,55 @@ function desenhar(){
 
 function formulario(){
  const s=setor||Object.keys(SETORES)[0];
- $("tela").innerHTML=`<button onclick="ir('compra')">Voltar</button><h2>Produto da compra</h2>
- <button class="p" onclick="camera()">Ler código de barras</button><div id="camera"></div>
+ $("tela").innerHTML=`<div class="item"><button onclick="ir('compra')">← Voltar ao carrinho</button>
+ <div id="camera"></div><button class="sec" onclick="camera()">📷 Ler código</button>
  <label>Código de barras<input id="cod" inputmode="numeric" onchange="buscar()" placeholder="Leia ou digite"></label>
- <label>Nome<input id="nome" onchange="precos()"></label><div id="ja"></div>
-
- <label>Foto do produto<input type="file" accept="image/*" capture="environment" onchange="lerFoto(this)"></label><img id="previa" class="foto" alt="" hidden>
+ <img id="previa" class="foto" alt="" hidden><label>Nome do produto<input id="nome" onchange="precos()"></label><div id="ja"></div>
+ Quantidade<div class="baixa"><button aria-label="Menos" onclick="passo(this,-1)">−</button><input id="qtd" type="number" inputmode="decimal" step="any" min="0" max="999" data-s="1" value="1" aria-label="Quantidade"><button aria-label="Mais" onclick="passo(this,1)">+</button></div>
+ <label>Preço de 1 unidade, kg ou litro (R$)<input id="preco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
+ <label>Validade (se quiser)<input id="val" type="date"></label>
  <label>Setor<select id="set" onchange="cats()">${Object.keys(SETORES).map(x=>`<option ${x===s?"selected":""}>${x}</option>`).join("")}</select></label>
  <label>Categoria<select id="cat"></select></label>
- <label>Validade (opcional)<input id="val" type="date"></label>
- <label>Vendido por<select id="un"><option value="un">unidade</option><option>kg</option><option>L</option></select></label>
- <label>Quantidade (ex.: 1.5 kg)<input id="qtd" type="number" min="0" step="any" inputmode="decimal" value="1"></label>
- <label>Preço por unidade, kg ou litro (R$), obrigatório<input id="preco" type="number" min="0" step="0.01" inputmode="decimal"></label>
+ <details class="extra"><summary>Mais opções</summary>
+ <label>Vendido por<select id="un" onchange="$('qtd').dataset.s=this.value==='un'?1:0.1"><option value="un">unidade</option><option>kg</option><option>L</option></select></label>
  <label>Avisar quando restar<input id="min" type="number" min="0" step="any" value="1"></label>
- <label>Quanto a casa usa por semana (opcional)<input id="semana" type="number" min="0" step="any" inputmode="decimal"></label>
- <button class="p" onclick="guardar()">Colocar no carrinho</button>`;
- fotoNova="";cats();
+ <label>Quanto a casa usa por semana<input id="semana" type="number" min="0" step="any" inputmode="decimal"></label>
+ <label>Foto<input type="file" accept="image/*" capture="environment" onchange="lerFoto(this)"></label></details>
+ <button class="p" onclick="if(guardar()){formulario();camera()}">Adicionar e ler o próximo</button>
+ <button class="sec" onclick="guardar()">Adicionar e ver o carrinho</button></div>`;
+ fotoNova="";cats();scrollTo(0,0);
 }
 function cats(){$("cat").innerHTML=SETORES[$("set").value].map(c=>`<option>${c}</option>`).join("")}
+const PALPITES=[[/amaciante/,"Limpeza","Amaciantes"],[/sab[aã]o.*p[oó]|lava.roupas/,"Limpeza","Sabão em pó"],[/detergent|desinfet|sab[aã]o|cleaning|limpeza/,"Limpeza","Outros"],[/shampoo|condicionador|hair/,"Higiene","Cabelo"],[/dental|tooth/,"Higiene","Higiene bucal"],[/sabonete|hygiene|beaut/,"Higiene","Banho"],[/iogurte|leite|queijo|dairies|cheese/,"Perecíveis","Laticínios"],[/soda|refrigerante/,"Bebidas","Refrigerantes"],[/juice|suco/,"Bebidas","Sucos"],[/caf[eé]|coffee|teas/,"Bebidas","Café e chá"],[/water|[aá]gua mineral/,"Bebidas","Água"],[/arroz|feij|rice|beans/,"Não perecíveis","Arroz e feijão"],[/pasta|macarr/,"Não perecíveis","Massas"],[/biscoit|bolacha|biscuit|cookie/,"Não perecíveis","Biscoitos"],[/./,"Não perecíveis","Outros"]];
+async function naInternet(cod){
+ const uma=async base=>{
+  const d=await(await fetch(`https://world.${base}.org/api/v2/product/${cod}.json?fields=product_name,product_name_pt,brands,quantity,categories_tags,image_front_small_url`,{signal:AbortSignal.timeout(4000)})).json();
+  const p=d.product,n=p?.product_name_pt||p?.product_name;
+  if(!n)throw 0;
+  const nome=[n,(p.brands||"").split(",")[0],p.quantity].filter(Boolean).join(" ");
+  const [,setor,cat]=PALPITES.find(x=>x[0].test((nome+" "+p.categories_tags).toLowerCase()));
+  return {nome,setor,cat,img:p.image_front_small_url};
+ };
+ try{return await Promise.any(["openfoodfacts","openproductsfacts","openbeautyfacts"].map(uma))}catch(e){return null}
+}
+function preencher(p){
+ $("previa").hidden=true;
+ $("nome").value=p.nome;$("set").value=p.setor;cats();$("cat").value=p.cat;
+ $("min").value=p.min??1;$("un").value=p.un||"un";$("semana").value=p.semana||"";
+ if(p.img&&!db.fotos[chave(p.nome)])db.fotos[chave(p.nome)]=p.img;
+ const f=db.fotos[chave(p.nome)];if(f){$("previa").src=f;$("previa").hidden=false}
+ $("qtd").dataset.s=$("un").value==="un"?1:0.1;precos();
+}
 async function buscar(){
- const cod=$("cod").value.trim(),p=db.produtos[cod]||db.carrinho.find(x=>x.cod===cod);
- if(!p){
-  if(!/^\d{8,14}$/.test(cod))return;
-  const campo=$("nome");
-  try{
-   const d=await(await fetch(`https://world.openfoodfacts.org/api/v2/product/${cod}.json?fields=product_name,brands`)).json();
-   const n=d.product?.product_name;
-   if(n&&campo.isConnected&&!campo.value&&$("cod").value.trim()===cod){campo.value=(n+" "+(d.product.brands||"").split(",")[0]).trim();precos()}
-  }catch(e){}
-  return;
- }
- $("nome").value=p.nome;$("set").value=p.setor;cats();$("cat").value=p.cat;$("min").value=p.min;$("un").value=p.un||"un";$("semana").value=p.semana||"";precos();
+ const campo=$("cod"),cod=campo.value.trim(),p=db.produtos[cod]||db.carrinho.find(x=>x.cod===cod);
+ if(p)return preencher(p);
+ if(!/^\\d{8,14}$/.test(cod))return;
+ $("ja").innerHTML='<div class="aviso">Procurando o produto…</div>';
+ const n=await naInternet(cod);
+ if(!campo.isConnected||campo.value.trim()!==cod)return;
+ $("ja").innerHTML="";
+ if(n&&!$("nome").value)preencher(n);
+ else if(!n){$("ja").innerHTML='<div class="aviso">Não achei este produto. Escreva o nome e escolha o setor. Só precisa na primeira vez.</div>';$("nome").focus()}
 }
 async function camera(){
  if(!window.Html5Qrcode)return alert("Leitor não carregou. Digite o código.");
@@ -282,17 +298,21 @@ function guardar(){
  const cod=($("cod").value.trim()||"sem-"+chave(nome)).replace(/[^\p{L}\p{N}-]/gu,"");
  if(fotoNova)db.fotos[chave(nome)]=fotoNova;
  db.carrinho.push({cod,nome,qtd,preco,val:$("val").value,setor:$("set").value,cat:$("cat").value,min:parseFloat($("min").value)||0,un:$("un").value,semana:parseFloat($("semana").value)||0});
- salvar();ir("compra");
+ salvar();ir("compra");toast(nome+" foi para o carrinho");
+ return true;
 }
 const soma=l=>l.reduce((t,c)=>t+c.qtd*c.preco,0);
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(e.t);e.t=setTimeout(()=>e.hidden=true,2500)}
+function escolher(b){db.mercadoAtual=$("mercado").value=b.textContent;salvar()}
 function carrinho(){
- return `<button onclick="ir('estoque')">Voltar</button><h2>Compra de agora</h2>
- <button class="p" onclick="formulario();camera()">Ler código de barras</button><h2>Açougue e hortifruti, sem código</h2><div class="setores">${RAPIDOS.map((x,i)=>`<button onclick="rapido(${i})">${x[0]}</button>`).join("")}<button onclick="rapido(-1)">Outro</button></div>`+
- db.carrinho.map((x,i)=>`<div class="item linha"><div><b>${esc(x.nome)}</b><small>${fmt(x.qtd,x.un)} x ${real(x.preco)} = ${real(x.qtd*x.preco)}</small></div><button onclick="tirar(${i})">Tirar</button></div>`).join("")+
- `<div class="aviso">Total desta compra: ${real(soma(db.carrinho))}</div>
- <label>Mercado<input id="mercado" list="lm" placeholder="Ex.: Tenda"></label>
- <datalist id="lm">${[...new Set(db.compras.map(c=>c.mercado).filter(Boolean))].map(m=>`<option value="${esc(m)}">`).join("")}</datalist>
- <button class="p" onclick="finalizar()">Finalizar compra</button>`;
+ const ms=[...new Set(db.compras.map(c=>c.mercado).filter(Boolean))].slice(-6);
+ return `<div class="heroi">${db.carrinho.length} produto(s) no carrinho<strong>${real(soma(db.carrinho))}</strong></div>
+ <h2>1. Onde você está comprando?</h2><div class="chips">${ms.map(m=>`<button onclick="escolher(this)">${esc(m)}</button>`).join("")}</div>
+ <input id="mercado" aria-label="Mercado" placeholder="Nome do mercado" value="${esc(db.mercadoAtual||"")}" onchange="db.mercadoAtual=this.value;salvar()">
+ <h2>2. Coloque os produtos</h2><button class="p" onclick="formulario();camera()">📷 Ler código de barras</button>
+ <details class="extra"><summary>🥩🥕 Açougue e hortifruti</summary><div class="setores">${RAPIDOS.map((x,i)=>`<button onclick="rapido(${i})">${x[0]}</button>`).join("")}<button onclick="rapido(-1)">Outro</button></div></details>`+
+ db.carrinho.map((x,i)=>`<div class="item linha">${foto(x.nome)}<div><b>${esc(x.nome)}</b><small>${fmt(x.qtd,x.un)} x ${real(x.preco)}</small><b>${real(x.qtd*x.preco)}</b></div><button class="apagar" onclick="tirar(${i})">Tirar</button></div>`).join("")+
+ (db.carrinho.length?`<h2>3. Terminou?</h2><button class="p" onclick="finalizar()">✅ Finalizar compra</button>`:"");
 }
 function tirar(i){db.carrinho.splice(i,1);salvar();desenhar()}
 function finalizar(){
@@ -309,7 +329,7 @@ function finalizar(){
   db.compras.push({id,setor,un,nome,qtd,val,preco,mercado,dia:hoje()});
   db.lista=db.lista.filter(x=>x.cod||chave(x.nome)!==chave(nome));
  }
- db.carrinho=[];salvar();ir("historico");
+ db.carrinho=[];db.mercadoAtual="";salvar();ir("historico");
  alert("Compra salva. Total: "+real(t));
 }
 const doMes=l=>l.filter(c=>c.dia.slice(0,7)===hoje().slice(0,7));
