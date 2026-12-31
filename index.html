@@ -391,15 +391,15 @@ async function chamar(){
  alert(c.enviado?"Chamado enviado.":"Chamado guardado neste celular, mas ainda não foi enviado.");
 }
 function admin(){
- if(!token)return `<input id="email" type="email" placeholder="E-mail"><input id="senha" type="password" placeholder="Senha"><button class="p" onclick="entrar()">Entrar</button>`;
+ if(!token)return `<input id="email" type="text" placeholder="Login" autocapitalize="none" autocomplete="username"><input id="senha" type="password" placeholder="Senha"><button class="p" onclick="entrar()">Entrar</button>`;
  return `<button class="p" onclick="carregar()">Atualizar</button><button onclick="token='';recebidos=[];desenhar()">Sair</button>`+
   (recebidos.map(c=>`<div class="item"><small>${new Date(c.criado_em).toLocaleString("pt-BR")}, ${esc(c.status)}</small>${esc(c.texto)}${c.status==="aberto"?`<br><button onclick="resolver(${Number(c.id)})">Marcar como resolvido</button>`:""}</div>`).join("")||"<p>Nenhum chamado.</p>");
 }
 async function entrar(){
  if(!SB_URL)return alert("Falta configurar o Supabase.");
  try{
-  const res=await sb("/auth/v1/token?grant_type=password","POST",{email:$("email").value.trim(),password:$("senha").value});
-  if(!res.ok)return alert("E-mail ou senha incorretos.");
+  const res=await sb("/auth/v1/token?grant_type=password","POST",{email:$("email").value.trim().toLowerCase()+"@admin.local",password:$("senha").value});
+  if(!res.ok)return alert("Login ou senha incorretos.");
   token=(await res.json()).access_token;await carregar();
  }catch(e){alert("Sem conexão.")}
 }
