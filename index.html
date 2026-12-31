@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Despensa da Mãe</title>
+<meta name="theme-color" content="#14665a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--azul:#14665a;--fundo:#eef4f7;--card:#fff;--txt:#172b3a;--amarelo:#ffd23f;--verm:#b3261e;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+body{font:17px/1.4 system-ui,sans-serif;background:var(--fundo);color:var(--txt);padding:0 0 calc(80px + env(safe-area-inset-bottom))}
+header{background:var(--azul);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 16px}
+h1{font-size:1.4rem}h2{font-size:1.15rem;margin:18px 0 8px}
+main{max-width:600px;margin:auto;padding:12px}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:10px;border:1px solid #b9c9d4;padding:11px;background:#fff}
+input,select,textarea{width:100%;margin:4px 0 10px}
+button{cursor:pointer}
+.p{background:var(--azul);color:#fff;border:0;width:100%;font-weight:700;margin-bottom:8px}
+.item{background:var(--card);border-radius:10px;padding:12px;margin-bottom:8px;border-bottom:4px solid #c5d5df}
+.item.baixo{border-bottom-color:var(--amarelo)}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:8px}
+small{display:block;opacity:.75}
+.aviso{background:var(--amarelo);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:600}
+.ruim{color:var(--verm);font-weight:700}
+.setores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.setores button{padding:22px 8px;font-weight:700;border-bottom:5px solid var(--azul)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #b9c9d4;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;font-size:.85rem;padding:14px 2px}
+nav .on{color:var(--azul);font-weight:700;box-shadow:inset 0 3px var(--azul)}
+.foto{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none}
+.item .esq{justify-content:flex-start;align-items:flex-start}
+body{background:#f2f6f4}
+header{background:#14665a;border-radius:0 0 22px 22px;text-align:center}
+.p{background:#14665a;padding:15px;border-radius:14px;box-shadow:0 3px 0 #0c443c}
+button{min-height:46px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e39b00;outline-offset:2px}
+.item{border-radius:14px;border-bottom-color:#cfe0da;overflow-wrap:anywhere}
+.item.baixo{background:#fff8dc;border-bottom-color:var(--amarelo)}
+.setores button{border:0;border-radius:18px;border-bottom:5px solid #14665a}
+.setores span{display:block;font-size:2.2rem}
+.linha>div{flex:1;min-width:0}.linha>button{flex:none}
+.baixa{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.baixa input{width:64px;margin:0;text-align:center}
+.baixa button{min-width:46px}
+.baixa .dar{background:#14665a;color:#fff;border:0;flex:1}
+.apagar{color:var(--verm);border:0;background:none}
+nav button{font-size:.75rem;padding:8px 0}
+nav i{display:block;font-style:normal;font-size:1.35rem}
+nav .on{color:#14665a;background:#e4f1ed;box-shadow:inset 0 3px #14665a}
+.barra{height:12px;background:#dde8e4;border-radius:8px;margin:6px 0;overflow:hidden}.barra div{height:100%;background:#14665a}
+</style>
+</head>
+<body>
+<header><h1>Despensa da Mãe</h1></header>
+<main id="tela"></main>
+<nav id="nav"></nav>
+<script>
+// SUPABASE: cole a Project URL e a chave publishable (ou anon). NUNCA a service_role/secret.
+const SB_URL = "";
+const SB_KEY = "";
+
+const SETORES = {
+ "Limpeza":["Amaciantes","Sabão em pedra","Sabão em pó","Sabão líquido","Desinfetantes","Outros"],
+ "Bebidas":["Água","Sucos","Refrigerantes","Café e chá","Outros"],
+ "Perecíveis":["Laticínios","Frios","Outros"],
+ "Açougue":["Carne bovina","Frango","Carne suína","Peixe","Outros"],
+ "Hortifruti":["Frutas","Legumes","Verduras","Outros"],
+ "Não perecíveis":["Arroz e feijão","Massas","Enlatados","Temperos e óleos","Biscoitos","Outros"],
+ "Higiene":["Banho","Cabelo","Higiene bucal","Papel higiênico","Outros"]
+};
+const ICONES={"Limpeza":"🧽","Bebidas":"🥤","Perecíveis":"🥛","Açougue":"🥩","Hortifruti":"🥕","Não perecíveis":"🥫","Higiene":"🧴"};
+const CHAVE="despensa-v1";
+let db={produtos:{},compras:[],lista:[],chamados:[],fotos:{},carrinho:[],orcamento:0,perdas:[]};
+try{db=Object.assign(db,JSON.parse(localStorage.getItem(CHAVE)))}catch(e){}
+for(const p of Object.values(db.produtos)){
+ if(p.cat==="Carnes"){p.setor="Açougue";p.cat="Outros"}
+ if(p.cat==="Frutas e verduras"){p.setor="Hortifruti";p.cat="Outros"}
+}
+let aba="inicio",setor=null,leitor=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const data=d=>d?d.split("-").reverse().join("/"):"sem validade";
+const hoje=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const dias=d=>Math.round((new Date(d)-new Date(hoje()))/864e5);
+const arred=n=>Math.round(n*1000)/1000;
+const total=p=>arred(p.lotes.reduce((s,l)=>s+l.qtd,0));
+const fmt=(q,un)=>q.toLocaleString("pt-BR")+" "+(un||"un");
+const SEM=["Açougue","Hortifruti"];
+const RAPIDOS=[["Carne bovina","Açougue","Carne bovina"],["Frango","Açougue","Frango"],["Carne suína","Açougue","Carne suína"],["Peixe","Açougue","Peixe"],["Banana","Hortifruti","Frutas"],["Maçã","Hortifruti","Frutas"],["Tomate","Hortifruti","Legumes"],["Cebola","Hortifruti","Legumes"],["Batata","Hortifruti","Legumes"],["Alface","Hortifruti","Verduras"]];
+function porDia(p){
+ const u=p.usos||[],idade=u.length?-dias(u[0].dia):0;
+ if(idade>=14){const n=Math.min(28,idade);return u.filter(x=>-dias(x.dia)<n).reduce((t,x)=>t+x.qtd,0)/n}
+ return (p.semana||0)/7;
+}
+const duraDias=p=>porDia(p)>0?Math.floor(total(p)/porDia(p)+1e-9):null;
+const acabando=p=>total(p)<=p.min||(duraDias(p)!==null&&duraDias(p)<7);
+const previsao=p=>duraDias(p)===null?"":`dá para ${duraDias(p)} dia(s)`;
+const real=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+
+function salvar(){
+ for(const [cod,p] of Object.entries(db.produtos)){
+  const baixo=acabando(p), i=db.lista.findIndex(x=>x.cod===cod);
+  if(!baixo){p.dispensado=false;if(i>=0)db.lista.splice(i,1)}
+  else if(i<0&&!p.dispensado)db.lista.push({cod,nome:p.nome});
+ }
+ try{localStorage.setItem(CHAVE,JSON.stringify(db))}catch(e){alert("Não consegui salvar no celular.")}
+}
+
+const chave=n=>n.trim().toLowerCase();
+const foto=n=>{const f=db.fotos[chave(n)];return f&&f.startsWith("data:image/")?`<img class="foto" alt="" src="${esc(f)}">`:""};
+const compras=n=>db.compras.filter(c=>chave(c.nome)===chave(n)&&c.preco>0);
+const maisBarato=n=>compras(n).sort((a,b)=>a.preco-b.preco)[0];
+const onde=c=>`${real(c.preco)} no ${esc(c.mercado||"mercado não informado")} em ${data(c.dia)}`;
+function precos(){
+ const n=$("nome").value,u=compras(n).pop();
+ $("ja").innerHTML=u?`<div class="aviso">Última vez: ${onde(u)}<small>Menor preço: ${onde(maisBarato(n))}</small></div>`:"";
+}
+let fotoNova="";
+async function lerFoto(el){
+ try{
+  const img=await createImageBitmap(el.files[0]),k=Math.min(1,320/Math.max(img.width,img.height));
+  const c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  fotoNova=c.toDataURL("image/jpeg",.7);$("previa").src=fotoNova;$("previa").hidden=false;
+ }catch(e){alert("Não consegui ler essa foto.")}
+}
+function mercados(){
+ const g={};
+ for(const c of db.compras.slice().reverse())(g[c.mercado||"Mercado não informado"]??=[]).push(c);
+ return `<h2>Mercados</h2><div class="aviso">Total gasto: ${real(soma(db.compras))}</div>`+(Object.entries(g).map(([m,l])=>`<details class="item"><summary><b>${esc(m)}</b> <small>Neste mês: ${real(soma(doMes(l)))}. Total: ${real(soma(l))}</small></summary>`+
+  l.map(c=>`<div class="item linha esq">${foto(c.nome)}<div><b>${esc(c.nome)}</b><small>${real(c.preco)} em ${data(c.dia)}</small><small>Validade: ${data(c.val)}</small>${c.preco>0&&compras(c.nome).length>1&&c.preco===maisBarato(c.nome).preco?"<small><b>Menor preço que você já pagou</b></small>":""}</div></div>`).join("")+"</details>").join("")||"<p>Os mercados aparecem depois da primeira compra.</p>");
+}
+function rapido(i){
+ const [n,set,cat]=RAPIDOS[i]||["","Hortifruti","Outros"];
+ formulario();$("set").value=set;cats();$("cat").value=cat;$("un").value="kg";$("nome").value=n;
+ const p=db.produtos["sem-"+chave(n).replace(/[^\p{L}\p{N}-]/gu,"")];
+ if(p){$("un").value=p.un||"kg";$("min").value=p.min;$("semana").value=p.semana||""}
+ precos();
+}
+const gastoMes=()=>soma(doMes(db.compras));
+function alertaOrc(){
+ const o=db.orcamento,g=gastoMes();
+ return o&&g>=o*.8?`<div class="aviso ${g>o?"ruim":""}">Orçamento: ${Math.round(g/o*100)}% já foi usado este mês</div>`:"";
+}
+function telaOrcamento(){
+ const o=db.orcamento,g=gastoMes();
+ return `<h2>Orçamento do mês</h2><label>Limite (R$)<input id="orc" type="number" min="0" inputmode="decimal" value="${+o||""}"></label><button class="p" onclick="db.orcamento=+$('orc').value||0;salvar();desenhar()">Salvar limite</button>`+
+ (o?`<div class="item">Gasto: <b>${real(g)}</b> de ${real(o)}<div class="barra"><div style="width:${Math.min(100,g/o*100)}%"></div></div>${g>o?"Passou "+real(g-o):"Restam "+real(o-g)}</div>`:`<p>Gasto neste mês: ${real(g)}</p>`)+alertaOrc();
+}
+function grafico(titulo,f,lista){
+ const g={};for(const c of lista){const k=f(c);g[k]=(g[k]||0)+c.qtd*c.preco}
+ const max=Math.max(...Object.values(g));
+ return `<h2>${titulo}</h2>`+(Object.entries(g).map(([k,v])=>`<div class="item">${esc(k)}: <b>${real(v)}</b><div class="barra"><div style="width:${v/max*100}%"></div></div></div>`).join("")||"<p>Sem compras ainda.</p>");
+}
+const telaGraficos=()=>grafico("Gasto por mês",c=>c.dia.slice(5,7)+"/"+c.dia.slice(0,4),db.compras)+grafico("Por setor neste mês",c=>c.setor||"Sem setor",doMes(db.compras))+grafico("Por mercado neste mês",c=>c.mercado||"Não informado",doMes(db.compras));
+function telaValidade(){
+ const l=Object.entries(db.produtos).flatMap(([cod,p])=>p.lotes.map((x,i)=>({cod,p,i,...x}))).sort((a,b)=>(a.val||"9999").localeCompare(b.val||"9999"));
+ return "<h2>Use primeiro</h2>"+(l.map(x=>`<div class="item ${x.val&&dias(x.val)<=15?"baixo":""}"><b>${esc(x.p.nome)}</b><small>${fmt(x.qtd,x.p.un)}, validade ${data(x.val)}</small>${x.val?`<small class="${dias(x.val)<0?"ruim":""}">${dias(x.val)<0?"Vencido":"Faltam "+dias(x.val)+" dia(s)"}</small>`:""}<button onclick="jogar('${x.cod}',${x.i})">Joguei fora</button></div>`).join("")||"<p>O estoque está vazio.</p>");
+}
+function jogar(cod,i){
+ if(!confirm("Registrar como desperdício?"))return;
+ const p=db.produtos[cod],[l]=p.lotes.splice(i,1),u=compras(p.nome).pop();
+ db.perdas.push({nome:p.nome,qtd:l.qtd,un:p.un,valor:u?l.qtd*u.preco:0,dia:hoje()});salvar();desenhar();
+}
+function telaPerdas(){
+ return `<h2>Desperdício</h2><div class="aviso">Perdido neste mês: ${real(doMes(db.perdas).reduce((t,x)=>t+x.valor,0))}</div>`+
+ db.perdas.slice().reverse().map(x=>`<div class="item"><b>${esc(x.nome)}</b><small>${fmt(x.qtd,x.un)}, ${real(x.valor)}, em ${data(x.dia)}</small></div>`).join("");
+}
+function ir(a){fecharCamera();aba=a;setor=null;desenhar()}
+
+function avisos(){
+ let h="";
+ for(const p of Object.values(db.produtos)){
+  if(acabando(p))h+=`<div class="aviso">${!total(p)?"Acabou":duraDias(p)!==null&&duraDias(p)<7?"Não dá para mais uma semana":"Está acabando"}: ${esc(p.nome)} ${total(p)?previsao(p):""}</div>`;
+  for(const l of p.lotes)if(l.val&&dias(l.val)<=15)
+   h+=`<div class="aviso ${dias(l.val)<0?"ruim":""}">${esc(p.nome)} ${dias(l.val)<0?"venceu em":"vence em"} ${data(l.val)}</div>`;
+ }
+ return h;
+}
+
+function desenhar(){
+ $("nav").innerHTML=[["inicio","<i>🏠</i>Início"],["estoque","<i>📦</i>Estoque"],["compra","<i>🛒</i>Comprar"],["lista",`<i>📝</i>Lista (${db.lista.length})`]]
+  .map(([a,n])=>`<button class="${a===aba?"on":""}" onclick="ir('${a}')">${n}</button>`).join("");
+ let h="";
+ if(aba==="inicio"){
+  h=alertaOrc()+avisos()+`<div class="setores">`+[["validade","⏰","Use primeiro"],["orcamento","💰","Orçamento"],["graficos","📊","Gráficos"],["historico","🧾","Histórico"],["mercados","🏪","Mercados"],["desperdicio","🗑️","Desperdício"],["ajuda","💬","Ajuda"]].map(([a,i,n])=>`<button onclick="ir('${a}')"><span>${i}</span>${n}</button>`).join("")+"</div>";
+ }else if(aba==="validade"){h=telaValidade();
+ }else if(aba==="orcamento"){h=telaOrcamento();
+ }else if(aba==="graficos"){h=telaGraficos();
+ }else if(aba==="desperdicio"){h=telaPerdas();
+ }else if(aba==="compra"){
+  h=carrinho();
+ }else if(aba==="estoque"&&!setor){
+  h=`<button class="p" onclick="ir('compra')">Fazer compras${db.carrinho.length?` (${db.carrinho.length} no carrinho)`:""}</button><h2>Setores</h2><div class="setores">`+
+   Object.keys(SETORES).map(s=>`<button onclick="setor='${s}';desenhar()"><span>${ICONES[s]}</span>${s}</button>`).join("")+`</div>`;
+ }else if(aba==="estoque"){
+  h=`<button onclick="ir('estoque')">Voltar</button> <h2>${setor}</h2><button class="p" onclick="ir('compra')">Fazer compras${db.carrinho.length?` (${db.carrinho.length} no carrinho)`:""}</button>`;
+  for(const cat of SETORES[setor]){
+   const itens=Object.entries(db.produtos).filter(([,p])=>p.setor===setor&&p.cat===cat);
+   if(!itens.length)continue;
+   h+=`<h2>${cat}</h2>`+itens.map(([c,p])=>`<div class="item ${total(p)<=p.min?"baixo":""}">
+    <div class="linha">${foto(p.nome)}<div><b>${esc(p.nome)}</b><small>${fmt(total(p),p.un)} ${previsao(p)}</small>${p.lotes.map(l=>`<small>${fmt(l.qtd,p.un)}, validade ${data(l.val)}</small>`).join("")}</div>
+    </div><div class="baixa">${total(p)?`<button aria-label="Menos" onclick="passo(this,-1)">−</button><input type="number" inputmode="decimal" step="any" min="0" max="${total(p)}" data-s="${p.un==="kg"||p.un==="L"?0.1:1}" value="${Math.min(1,total(p))}" aria-label="Quantidade usada"><button aria-label="Mais" onclick="passo(this,1)">+</button><button class="dar" onclick="usar('${c}',this)">Dar baixa</button>`:""}<button class="apagar" onclick="excluir('${c}')">Excluir</button></div></div>`).join("");
+  }
+  if(!Object.values(db.produtos).some(p=>p.setor===setor))h+="<p>Nenhum produto aqui ainda. Toque em Fazer compras.</p>";
+ }else if(aba==="lista"){
+  h=`<h2>Lista de compras</h2><input id="novo" placeholder="Anotar outro item"><button class="p" onclick="anotar()">Colocar na lista</button>`+
+   (db.lista.map((x,i)=>{const p=db.produtos[x.cod],u=compras(x.nome).pop(),q=p?Math.max(1,Math.ceil(porDia(p)*7-total(p))):0;
+   return `<div class="item linha"><div><b>${esc(x.nome)}</b>${p?`<small>Sugestão: ${fmt(q,p.un)}${u?", cerca de "+real(q*u.preco):""}</small>`:""}${maisBarato(x.nome)?`<small>Mais barato: ${onde(maisBarato(x.nome))}</small>`:""}</div><button onclick="apagar(${i})">Apagar</button></div>`}).join("")||"<p>Nada para comprar por enquanto.</p>");
+ }else if(aba==="mercados"){
+  h=mercados();
+ }else if(aba==="historico"){
+  h=historico();
+ }else{
+  h=`<h2>Abrir chamado</h2><textarea id="erro" rows="5" maxlength="2000" placeholder="O que aconteceu? Em qual tela?"></textarea>
+   <button class="p" onclick="chamar()">Abrir chamado</button>`+
+   db.chamados.slice().reverse().map(c=>`<div class="item"><small>${data(c.dia)}, ${c.enviado?"enviado":"aguardando envio"}</small>${esc(c.texto)}</div>`).join("")+
+   `<h2>Administrador</h2>${admin()}
+   <h2>Cópia de segurança</h2><button class="p" onclick="backup()">Baixar cópia dos dados</button>
+   <label>Restaurar cópia<input type="file" accept=".json" onchange="restaurar(this)"></label>`;
+ }
+ $("tela").innerHTML=h;
+}
+
+function formulario(){
+ const s=setor||Object.keys(SETORES)[0];
+ $("tela").innerHTML=`<button onclick="ir('compra')">Voltar</button><h2>Produto da compra</h2>
+ <button class="p" onclick="camera()">Ler código de barras</button><div id="camera"></div>
+ <label>Código de barras<input id="cod" inputmode="numeric" onchange="buscar()" placeholder="Leia ou digite"></label>
+ <label>Nome<input id="nome" onchange="precos()"></label><div id="ja"></div>
+
+ <label>Foto do produto<input type="file" accept="image/*" capture="environment" onchange="lerFoto(this)"></label><img id="previa" class="foto" alt="" hidden>
+ <label>Setor<select id="set" onchange="cats()">${Object.keys(SETORES).map(x=>`<option ${x===s?"selected":""}>${x}</option>`).join("")}</select></label>
+ <label>Categoria<select id="cat"></select></label>
+ <label>Validade (opcional)<input id="val" type="date"></label>
+ <label>Vendido por<select id="un"><option value="un">unidade</option><option>kg</option><option>L</option></select></label>
+ <label>Quantidade (ex.: 1.5 kg)<input id="qtd" type="number" min="0" step="any" inputmode="decimal" value="1"></label>
+ <label>Preço por unidade, kg ou litro (R$), obrigatório<input id="preco" type="number" min="0" step="0.01" inputmode="decimal"></label>
+ <label>Avisar quando restar<input id="min" type="number" min="0" step="any" value="1"></label>
+ <label>Quanto a casa usa por semana (opcional)<input id="semana" type="number" min="0" step="any" inputmode="decimal"></label>
+ <button class="p" onclick="guardar()">Colocar no carrinho</button>`;
+ fotoNova="";cats();
+}
+function cats(){$("cat").innerHTML=SETORES[$("set").value].map(c=>`<option>${c}</option>`).join("")}
+async function buscar(){
+ const cod=$("cod").value.trim(),p=db.produtos[cod]||db.carrinho.find(x=>x.cod===cod);
+ if(!p){
+  if(!/^\d{8,14}$/.test(cod))return;
+  const campo=$("nome");
+  try{
+   const d=await(await fetch(`https://world.openfoodfacts.org/api/v2/product/${cod}.json?fields=product_name,brands`)).json();
+   const n=d.product?.product_name;
+   if(n&&campo.isConnected&&!campo.value&&$("cod").value.trim()===cod){campo.value=(n+" "+(d.product.brands||"").split(",")[0]).trim();precos()}
+  }catch(e){}
+  return;
+ }
+ $("nome").value=p.nome;$("set").value=p.setor;cats();$("cat").value=p.cat;$("min").value=p.min;$("un").value=p.un||"un";$("semana").value=p.semana||"";precos();
+}
+async function camera(){
+ if(!window.Html5Qrcode)return alert("Leitor não carregou. Digite o código.");
+ await fecharCamera();
+ leitor=new Html5Qrcode("camera");
+ try{
+  await leitor.start({facingMode:"environment"},{fps:10,qrbox:{width:260,height:130}},async t=>{
+   if(!leitor)return;
+   await fecharCamera();$("cod").value=t;buscar();
+  });
+ }catch(e){leitor=null;alert("Não consegui abrir a câmera. Libere a permissão ou digite o código.")}
+}
+async function fecharCamera(){
+ const l=leitor;leitor=null;
+ if(l)try{await l.stop();l.clear()}catch(e){}
+}
+function guardar(){
+ const nome=$("nome").value.trim(),qtd=arred(parseFloat($("qtd").value)),preco=parseFloat($("preco").value);
+ if(!nome||!(qtd>0))return alert("Preencha o nome e a quantidade.");
+ if(!(preco>0))return alert("Coloque o preço do produto.");
+ if(!SEM.includes($("set").value)&&!/^\d{8,14}$/.test($("cod").value.trim()))return alert("Leia ou digite o código de barras. Só açougue e hortifruti podem ficar sem.");
+ const cod=($("cod").value.trim()||"sem-"+chave(nome)).replace(/[^\p{L}\p{N}-]/gu,"");
+ if(fotoNova)db.fotos[chave(nome)]=fotoNova;
+ db.carrinho.push({cod,nome,qtd,preco,val:$("val").value,setor:$("set").value,cat:$("cat").value,min:parseFloat($("min").value)||0,un:$("un").value,semana:parseFloat($("semana").value)||0});
+ salvar();ir("compra");
+}
+const soma=l=>l.reduce((t,c)=>t+c.qtd*c.preco,0);
+function carrinho(){
+ return `<button onclick="ir('estoque')">Voltar</button><h2>Compra de agora</h2>
+ <button class="p" onclick="formulario();camera()">Ler código de barras</button><h2>Açougue e hortifruti, sem código</h2><div class="setores">${RAPIDOS.map((x,i)=>`<button onclick="rapido(${i})">${x[0]}</button>`).join("")}<button onclick="rapido(-1)">Outro</button></div>`+
+ db.carrinho.map((x,i)=>`<div class="item linha"><div><b>${esc(x.nome)}</b><small>${fmt(x.qtd,x.un)} x ${real(x.preco)} = ${real(x.qtd*x.preco)}</small></div><button onclick="tirar(${i})">Tirar</button></div>`).join("")+
+ `<div class="aviso">Total desta compra: ${real(soma(db.carrinho))}</div>
+ <label>Mercado<input id="mercado" list="lm" placeholder="Ex.: Tenda"></label>
+ <datalist id="lm">${[...new Set(db.compras.map(c=>c.mercado).filter(Boolean))].map(m=>`<option value="${esc(m)}">`).join("")}</datalist>
+ <button class="p" onclick="finalizar()">Finalizar compra</button>`;
+}
+function tirar(i){db.carrinho.splice(i,1);salvar();desenhar()}
+function finalizar(){
+ const mercado=$("mercado").value.trim();
+ if(!db.carrinho.length)return alert("O carrinho está vazio.");
+ if(!mercado)return alert("Informe o mercado.");
+ const id=Date.now(),t=soma(db.carrinho);
+ for(const {cod,nome,qtd,preco,val,setor,cat,min,un,semana} of db.carrinho){
+  const p=db.produtos[cod]||{lotes:[]};
+  Object.assign(p,{nome,setor,cat,min,un,semana});
+  p.lotes.push({qtd,val});
+  p.lotes.sort((a,b)=>(a.val||"9999").localeCompare(b.val||"9999"));
+  db.produtos[cod]=p;
+  db.compras.push({id,setor,un,nome,qtd,val,preco,mercado,dia:hoje()});
+  db.lista=db.lista.filter(x=>x.cod||chave(x.nome)!==chave(nome));
+ }
+ db.carrinho=[];salvar();ir("historico");
+ alert("Compra salva. Total: "+real(t));
+}
+const doMes=l=>l.filter(c=>c.dia.slice(0,7)===hoje().slice(0,7));
+function historico(){
+ const g=new Map();
+ for(const c of db.compras){const k=c.id||c.dia+c.mercado;if(!g.has(k))g.set(k,[]);g.get(k).push(c)}
+ return `<h2>Histórico de compras</h2><div class="aviso">Gasto neste mês: ${real(soma(doMes(db.compras)))}<small>Total em todas as compras: ${real(soma(db.compras))}</small></div>`+
+ ([...g.values()].reverse().map(l=>`<details class="item"><summary><b>${data(l[0].dia)}, ${esc(l[0].mercado||"mercado não informado")}</b><small>Total: ${real(soma(l))}</small></summary>`+
+ l.map(c=>`<div class="item"><b>${esc(c.nome)}</b><small>${fmt(c.qtd,c.un)} x ${real(c.preco)} = ${real(c.qtd*c.preco)}</small><small>Validade: ${data(c.val)}</small></div>`).join("")+"</details>").join("")||"<p>Suas compras aparecem aqui.</p>");
+}
+function passo(b,n){
+ const i=b.parentNode.querySelector("input");
+ const v=+i.dataset.s;i.value=arred(Math.min(+i.max,Math.max(v,(+i.value||0)+n*v)));
+}
+function usar(c,b){
+ const p=db.produtos[c];
+ let n=Number(b.parentNode.querySelector("input").value);
+ if(!(n>0)||n>total(p))return alert("Escolha até "+fmt(total(p),p.un)+".");
+ (p.usos??=[]).push({dia:hoje(),qtd:n});
+ while(n>0){
+  const l=p.lotes[0],tira=Math.min(n,l.qtd);
+  l.qtd=arred(l.qtd-tira);n=arred(n-tira);if(!l.qtd)p.lotes.shift();
+ }
+ salvar();desenhar();
+ if(acabando(p))alert((total(p)?"Está acabando: ":"Acabou: ")+p.nome);
+}
+function excluir(c){
+ if(!confirm("Excluir este produto do estoque?"))return;
+ delete db.produtos[c];db.lista=db.lista.filter(x=>x.cod!==c);salvar();desenhar();
+}
+function anotar(){const nome=$("novo").value.trim();if(nome){db.lista.push({nome});salvar();desenhar()}}
+function apagar(i){
+ const [x]=db.lista.splice(i,1);
+ if(x.cod&&db.produtos[x.cod])db.produtos[x.cod].dispensado=true;
+ salvar();desenhar();
+}
+let token="",recebidos=[];
+function sb(caminho,metodo="GET",corpo){
+ const h={apikey:SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"};
+ if(token)h.Authorization="Bearer "+token;
+ return fetch(SB_URL+caminho,{method:metodo,headers:h,body:corpo&&JSON.stringify(corpo),cache:"no-store"});
+}
+let enviando=false;
+async function enviarPendentes(){
+ if(!SB_URL||enviando)return;
+ enviando=true;
+ for(const c of db.chamados.filter(c=>!c.enviado)){
+  try{if((await sb("/rest/v1/chamados","POST",{texto:c.texto})).ok)c.enviado=true}catch(e){}
+ }
+ enviando=false;salvar();
+}
+async function chamar(){
+ const texto=$("erro").value.trim();
+ if(!texto)return alert("Escreva o que aconteceu.");
+ const c={texto,dia:hoje(),enviado:false};
+ db.chamados.push(c);salvar();$("erro").value="";
+ await enviarPendentes();
+ if(aba==="ajuda")desenhar();
+ alert(c.enviado?"Chamado enviado.":"Chamado guardado neste celular, mas ainda não foi enviado.");
+}
+function admin(){
+ if(!token)return `<input id="email" type="email" placeholder="E-mail"><input id="senha" type="password" placeholder="Senha"><button class="p" onclick="entrar()">Entrar</button>`;
+ return `<button class="p" onclick="carregar()">Atualizar</button><button onclick="token='';recebidos=[];desenhar()">Sair</button>`+
+  (recebidos.map(c=>`<div class="item"><small>${new Date(c.criado_em).toLocaleString("pt-BR")}, ${esc(c.status)}</small>${esc(c.texto)}${c.status==="aberto"?`<br><button onclick="resolver(${Number(c.id)})">Marcar como resolvido</button>`:""}</div>`).join("")||"<p>Nenhum chamado.</p>");
+}
+async function entrar(){
+ if(!SB_URL)return alert("Falta configurar o Supabase.");
+ try{
+  const res=await sb("/auth/v1/token?grant_type=password","POST",{email:$("email").value.trim(),password:$("senha").value});
+  if(!res.ok)return alert("E-mail ou senha incorretos.");
+  token=(await res.json()).access_token;await carregar();
+ }catch(e){alert("Sem conexão.")}
+}
+async function carregar(){
+ try{
+  const res=await sb("/rest/v1/chamados?select=*&order=criado_em.desc");
+  if(!res.ok)throw 0;
+  recebidos=await res.json();desenhar();
+ }catch(e){alert("Não consegui carregar. Entre novamente.");token="";desenhar()}
+}
+async function resolver(id){
+ try{await sb("/rest/v1/chamados?id=eq."+id,"PATCH",{status:"resolvido"})}catch(e){}
+ carregar();
+}
+function backup(){
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));
+ a.download="despensa-"+hoje()+".json";a.click();
+}
+async function restaurar(el){
+ try{
+  const d=JSON.parse(await el.files[0].text());
+  if(!d.produtos||!d.lista)throw 0;
+  if(!confirm("Substituir os dados atuais pela cópia?"))return;
+  db=Object.assign(db,d);salvar();ir("estoque");
+ }catch(e){alert("Esse arquivo não é uma cópia válida.")}
+}
+salvar();desenhar();enviarPendentes();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
