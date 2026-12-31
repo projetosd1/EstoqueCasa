@@ -100,8 +100,7 @@ function telaLogin(aviso=""){
  const abas=(logado?[["criar","Criar família"],["convite","Tenho um convite"]]:[["entrar","Entrar"],["criar","Criar família"],["convite","Tenho um convite"]]);
  $("tela").innerHTML=`<div class="item"><div class="chips">${abas.map(([m,n])=>`<button class="${m===modo?"dar":""}" style="${m===modo?"background:var(--v);color:#fff":""}" onclick="modo='${m}';telaLogin()">${n}</button>`).join("")}</div>
  ${aviso?`<div class="aviso" role="alert">${esc(aviso)}</div>`:""}
- ${logado||modo==="entrar"?"":`<label>Seu nome<input id="l-nome" autocomplete="name"></label>`}
- ${logado?"":`<label>E-mail<input id="l-email" type="email" autocomplete="username"></label><label>Senha (mínimo 6 caracteres)<input id="l-senha" type="password" autocomplete="${modo==="entrar"?"current-password":"new-password"}"></label>`}
+ ${logado?"":`<label>Nome de usuário<input id="l-email" autocapitalize="none" autocomplete="username"></label><label>Senha (mínimo 6 caracteres)<input id="l-senha" type="password" autocomplete="${modo==="entrar"?"current-password":"new-password"}"></label>`}
  ${modo==="criar"?`<label>Nome da família<input id="l-fam" placeholder="Ex.: Casa dos Silva"></label>`:""}
  ${modo==="convite"?`<label>Código de convite<input id="l-cod" autocapitalize="characters"></label>`:""}
  <button class="p" id="l-ok" onclick="enviarLogin()">${{entrar:"Entrar",criar:"Criar família",convite:"Entrar na família"}[modo]}</button>
@@ -109,15 +108,22 @@ function telaLogin(aviso=""){
 }
 async function enviarLogin(){
  const v=id=>$(id)?.value.trim()||"";
- const campos={nome:v("l-nome"),email:v("l-email").toLowerCase(),senha:$("l-senha")?.value||"",fam:v("l-fam"),cod:v("l-cod").toUpperCase()};
+ const campos={nome:sessao?.nome||"",email:v("l-email").toLowerCase(),senha:$("l-senha")?.value||"",fam:v("l-fam"),cod:v("l-cod").toUpperCase()};
  if([...$("tela").querySelectorAll("input")].some(i=>!i.value.trim()))return alert("Preencha todos os campos.");
- if(campos.email.endsWith("@admin.local"))return alert("Use o seu e-mail.");
+ const usuario=campos.email.normalize("NFD").replace(/[^a-z0-9._@-]/g,"");
+ if(!sessao){
+  if(!usuario)return alert("Use letras ou números no nome.");
+  campos.nome=usuario.split("@")[0];
+  campos.email=usuario.includes("@")?usuario:usuario+"@casa.local";
+ }
  $("l-ok").disabled=true;
  try{
   if(!sessao){
-   const d=await api(modo==="entrar"?"/auth/v1/token?grant_type=password":"/auth/v1/signup","POST",{email:campos.email,password:campos.senha,data:{nome:campos.nome}});
-   if(!d.access_token)throw new Error("Confirme o e-mail que enviamos e depois toque em Entrar.");
-   sessao={access_token:d.access_token,refresh_token:d.refresh_token};guardarSessao();
+   const pedir=email=>api(modo==="entrar"?"/auth/v1/token?grant_type=password":"/auth/v1/signup","POST",{email,password:campos.senha,data:{nome:campos.nome}});
+   // o login de administrador (@admin.local) também entra por aqui
+   const d=await pedir(campos.email).catch(e=>{if(modo==="entrar"&&!usuario.includes("@"))return pedir(usuario+"@admin.local");throw e});
+   if(!d.access_token)throw new Error("Desligue \"Confirm email\" no Supabase e tente de novo.");
+   sessao={access_token:d.access_token,refresh_token:d.refresh_token,nome:campos.nome};guardarSessao();
   }
   if(modo==="criar")await api("/rest/v1/rpc/criar_familia","POST",{p_nome:campos.fam,p_membro:campos.nome});
   if(modo==="convite")await api("/rest/v1/rpc/entrar_familia","POST",{p_codigo:campos.cod,p_membro:campos.nome});
@@ -134,7 +140,7 @@ async function enviarLogin(){
   sessao.fam=fam;sessao.base=vazio();guardarSessao();salvarLocal();
   await sincronizar();ir("inicio");
  }catch(e){
-  const m={"Invalid login credentials":"E-mail ou senha incorretos.","User already registered":"Esse e-mail já tem conta. Toque em Entrar."}[e.message]||e.message;
+  const m={"Invalid login credentials":"Nome ou senha incorretos.","User already registered":"Esse nome já está em uso. Escolha outro ou toque em Entrar."}[e.message]||e.message;
   telaLogin(m);
  }
 }
@@ -177,3 +183,23 @@ desenhar();sincronizar();
 setInterval(()=>{if(!document.hidden)sincronizar()},15000);
 addEventListener("online",sincronizar);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sincronizar()});
+
+// Login do administrador: aceita e-mail completo (ou o login antigo, sem @)
+entrar=async function(){
+ let email=$("email").value.trim().toLowerCase();
+ const password=$("senha").value;
+ if(!email||!password)return alert("Preencha o nome e a senha.");
+ if(!email.includes("@"))email+="@admin.local";
+ try{
+  const r=await sb("/auth/v1/token?grant_type=password","POST",{email,password});
+  const d=await r.json();
+  if(!r.ok)return alert(d.msg==="Email not confirmed"?"Esse e-mail ainda não foi confirmado no Supabase.":"Nome ou senha incorretos.");
+  token=d.access_token;await carregar();
+ }catch(e){alert("Sem conexão.")}
+};
+const desenharFamilia=desenhar;
+desenhar=function(){
+ desenharFamilia();
+ if($("email"))$("email").placeholder="Nome do administrador";
+};
+desenhar();
