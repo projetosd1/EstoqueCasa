@@ -1,11 +1,4 @@
 // Casa em Dia: login, família e sincronização. Carregar DEPOIS do script principal.
-// aceita o endereço com ou sem /rest/v1/ no final
-const BASE=SB_URL.trim().replace(/\/(rest\/v1)?\/*$/,"");
-sb=function(caminho,metodo="GET",corpo){
- const h={apikey:SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"};
- if(token)h.Authorization="Bearer "+token;
- return fetch(BASE+caminho,{method:metodo,headers:h,body:corpo&&JSON.stringify(corpo),cache:"no-store"});
-};
 const SESSAO="casa-sessao", PARTES=["produtos","compras","lista","orcamento","perdas","fotos"];
 const vazio=()=>({produtos:{},compras:[],lista:[],orcamento:0,perdas:[],fotos:{}});
 let sessao=null, modo="entrar", sincronizando=false, renovando=null, timer;
@@ -56,7 +49,7 @@ const resumo=d=>({...d,fotos:Object.fromEntries(Object.entries(d.fotos).map(([k,
 async function api(caminho,metodo="GET",corpo,tentou){
  const h={apikey:SB_KEY,"Content-Type":"application/json",Prefer:"return=representation"};
  if(sessao?.access_token)h.Authorization="Bearer "+sessao.access_token;
- const r=await fetch(BASE+caminho,{method:metodo,headers:h,body:corpo&&JSON.stringify(corpo),cache:"no-store"});
+ const r=await fetch(SB_URL+caminho,{method:metodo,headers:h,body:corpo&&JSON.stringify(corpo),cache:"no-store"});
  if(r.status===401&&!tentou&&sessao?.refresh_token){await renovar();return api(caminho,metodo,corpo,true)}
  const d=await r.json().catch(()=>null);
  if(!r.ok)throw new Error(d?.msg||d?.message||d?.error_description||"Erro "+r.status);
@@ -64,7 +57,7 @@ async function api(caminho,metodo="GET",corpo,tentou){
 }
 function renovar(){
  return renovando??=(async()=>{
-  const r=await fetch(BASE+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:sessao.refresh_token})});
+  const r=await fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:sessao.refresh_token})});
   if(r.status===400||r.status===401){sessao=null;localStorage.removeItem(SESSAO);desenhar();throw new Error("Entre novamente.")}
   if(!r.ok)throw new Error("Sem conexão.");
   const d=await r.json();
@@ -77,6 +70,10 @@ async function sincronizar(){
  sincronizando=true;
  try{
   const id=sessao.fam.id;
+  const [c]=await api(`/rest/v1/familias?select=nome,codigo,versao&id=eq.${id}`);
+  if(!c)return false;
+  Object.assign(sessao.fam,{nome:c.nome,codigo:c.codigo});
+  if(c.versao===sessao.versao&&txt(resumo(partes()))===txt(sessao.base)){guardarSessao();return true}
   const [f]=await api(`/rest/v1/familias?select=nome,codigo,dados,versao&id=eq.${id}`);
   if(!f)return false;
   Object.assign(sessao.fam,{nome:f.nome,codigo:f.codigo});
@@ -85,10 +82,11 @@ async function sincronizar(){
   if(txt(junto)!==txt(remoto)){
    const ok=await api(`/rest/v1/familias?id=eq.${id}&versao=eq.${f.versao}`,"PATCH",{dados:junto,versao:f.versao+1});
    if(!ok.length){agendar();return false}
+   f.versao++;
   }
   const antes=txt(partes());
   Object.assign(db,juntarTudo(resumo(enviado),partes(),junto));
-  sessao.base=resumo(junto);guardarSessao();
+  sessao.base=copia(resumo(junto));sessao.versao=f.versao;guardarSessao();
   salvarLocal();
   // não redesenha enquanto a pessoa está digitando ou cadastrando um produto
   if(txt(partes())!==antes&&!$("cod")&&!document.activeElement?.matches("input,textarea,select"))desenhar();
@@ -144,7 +142,7 @@ async function enviarLogin(){
    }
    Object.assign(db,vazio(),{carrinho:[]});
   }
-  sessao.fam=fam;sessao.base=vazio();guardarSessao();salvarLocal();
+  sessao.fam=fam;sessao.base=vazio();delete sessao.versao;guardarSessao();salvarLocal();
   await sincronizar();ir("inicio");
  }catch(e){
   const m={"Invalid login credentials":"Nome ou senha incorretos.","User already registered":"Esse nome já está em uso. Escolha outro ou toque em Entrar."}[e.message]||e.message;
