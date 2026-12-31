@@ -54,8 +54,8 @@ nav .on{background:#dff0ea;color:var(--v)}
 <div id="toast" role="status" hidden></div>
 <script>
 // SUPABASE: cole a Project URL e a chave publishable (ou anon). NUNCA a service_role/secret.
-const SB_URL = "https://iauvliqwrjxtlqnxttjn.supabase.co";
-const SB_KEY = "sb_publishable_17iFoYylDi-6neKisbhfqA_O_Rm-X_a";
+const SB_URL = "";
+const SB_KEY = "";
 
 const SETORES = {
  "Limpeza":["Amaciantes","Sabão em pedra","Sabão em pó","Sabão líquido","Desinfetantes","Outros"],
@@ -202,13 +202,14 @@ function desenhar(){
    if(!itens.length)continue;
    h+=`<h2>${cat}</h2>`+itens.map(([c,p])=>`<div class="item ${total(p)<=p.min?"baixo":""}">
     <div class="linha">${foto(p.nome)}<div><b>${esc(p.nome)}</b><small>${fmt(total(p),p.un)} ${previsao(p)}</small>${p.lotes.map(l=>`<small>${fmt(l.qtd,p.un)}, validade ${data(l.val)}</small>`).join("")}</div>
-    </div><div class="baixa">${total(p)?`<button aria-label="Menos" onclick="passo(this,-1)">−</button><input type="number" inputmode="decimal" step="any" min="0" max="${total(p)}" data-s="${p.un==="kg"||p.un==="L"?0.1:1}" value="${Math.min(1,total(p))}" aria-label="Quantidade usada"><button aria-label="Mais" onclick="passo(this,1)">+</button><button class="dar" onclick="usar('${c}',this)">Dar baixa</button>`:""}<button class="apagar" onclick="excluir('${c}')">Excluir</button></div></div>`).join("");
+    </div><div class="baixa">${total(p)?`<button aria-label="Menos" onclick="passo(this,-1)">−</button><input type="number" inputmode="decimal" step="any" min="0" max="${total(p)}" data-s="${p.un==="kg"||p.un==="L"?0.1:1}" value="${Math.min(1,total(p))}" aria-label="Quantidade usada"><button aria-label="Mais" onclick="passo(this,1)">+</button><button class="dar" onclick="usar('${c}',this)">Dar baixa</button>`:""}<button onclick="corrigirUltima('${c}')">Corrigir</button><button class="apagar" onclick="excluir('${c}')">Excluir</button></div></div>`).join("");
   }
   if(!Object.values(db.produtos).some(p=>p.setor===setor))h+="<p>Nenhum produto aqui ainda. Toque em Fazer compras.</p>";
  }else if(aba==="lista"){
   h=`<h2>Lista de compras</h2><input id="novo" placeholder="Anotar outro item"><button class="p" onclick="anotar()">Colocar na lista</button>`+
+   (db.lista.length?`<div class="aviso">Faltam ${db.lista.filter(x=>!x.pego).length} de ${db.lista.length}</div>`:"")+
    (db.lista.map((x,i)=>{const p=db.produtos[x.cod],u=compras(x.nome).pop(),q=p?Math.max(1,Math.ceil(porDia(p)*7-total(p))):0;
-   return `<div class="item linha"><div><b>${esc(x.nome)}</b>${p?`<small>Sugestão: ${fmt(q,p.un)}${u?", cerca de "+real(q*u.preco):""}</small>`:""}${maisBarato(x.nome)?`<small>Mais barato: ${onde(maisBarato(x.nome))}</small>`:""}</div><button onclick="apagar(${i})">Apagar</button></div>`}).join("")||"<p>Nada para comprar por enquanto.</p>");
+   return `<div class="item linha" style="${x.pego?"opacity:.55":""}"><button aria-label="Peguei" aria-pressed="${!!x.pego}" onclick="pegar(${i})">${x.pego?"✅":"⬜"}</button><div><b style="${x.pego?"text-decoration:line-through":""}">${esc(x.nome)}</b>${p?`<small>Sugestão: ${fmt(q,p.un)}${u?", cerca de "+real(q*u.preco):""}</small>`:""}${maisBarato(x.nome)?`<small>Mais barato: ${onde(maisBarato(x.nome))}</small>`:""}</div><button onclick="apagar(${i})">Apagar</button></div>`}).join("")||"<p>Nada para comprar por enquanto.</p>");
  }else if(aba==="mercados"){
   h=mercados();
  }else if(aba==="historico"){
@@ -348,8 +349,9 @@ function finalizar(){
   p.lotes.push({qtd,val});
   p.lotes.sort((a,b)=>(a.val||"9999").localeCompare(b.val||"9999"));
   db.produtos[cod]=p;
-  db.compras.push({id,setor,un,nome,qtd,val,preco,mercado,dia:hoje()});
+  db.compras.push({id,cod,setor,un,nome,qtd,val,preco,mercado,dia:hoje()});
   db.lista=db.lista.filter(x=>x.cod||chave(x.nome)!==chave(nome));
+  db.lista.forEach(x=>{if(x.cod===cod)delete x.pego});
  }
  db.carrinho=[];db.mercadoAtual="";salvar();ir("historico");
  alert("Compra salva. Total: "+real(t));
@@ -360,8 +362,35 @@ function historico(){
  for(const c of db.compras){const k=c.id||c.dia+c.mercado;if(!g.has(k))g.set(k,[]);g.get(k).push(c)}
  return `<h2>Histórico de compras</h2><div class="aviso">Gasto neste mês: ${real(soma(doMes(db.compras)))}<small>Total em todas as compras: ${real(soma(db.compras))}</small></div>`+
  ([...g.values()].reverse().map(l=>`<details class="item"><summary><b>${data(l[0].dia)}, ${esc(l[0].mercado||"mercado não informado")}</b><small>Total: ${real(soma(l))}</small></summary>`+
- l.map(c=>`<div class="item"><b>${esc(c.nome)}</b><small>${fmt(c.qtd,c.un)} x ${real(c.preco)} = ${real(c.qtd*c.preco)}</small><small>Validade: ${data(c.val)}</small></div>`).join("")+"</details>").join("")||"<p>Suas compras aparecem aqui.</p>");
+ l.map(c=>`<div class="item"><b>${esc(c.nome)}</b><small>${fmt(c.qtd,c.un)} x ${real(c.preco)} = ${real(c.qtd*c.preco)}</small><small>Validade: ${data(c.val)}</small><button onclick="editar(${db.compras.indexOf(c)})">Corrigir</button></div>`).join("")+"</details>").join("")||"<p>Suas compras aparecem aqui.</p>");
 }
+function editar(i){
+ const c=db.compras[i];
+ $("tela").innerHTML=`<div class="item"><h2>Corrigir: ${esc(c.nome)}</h2>
+ <label>Preço de 1 unidade, kg ou litro (R$)<input id="e-preco" type="number" step="0.01" inputmode="decimal" value="${c.preco}"></label>
+ <label>Quantidade comprada<input id="e-qtd" type="number" step="any" inputmode="decimal" value="${c.qtd}"></label>
+ <label>Validade<input id="e-val" type="date" value="${esc(c.val)}"></label>
+ <button class="p" onclick="gravar(${i})">Salvar correção</button><button class="sec" onclick="desenhar()">Cancelar</button></div>`;
+ scrollTo(0,0);
+}
+function gravar(i){
+ const c=db.compras[i],preco=parseFloat($("e-preco").value),qtd=arred(parseFloat($("e-qtd").value)),val=$("e-val").value;
+ if(!(preco>0)||!(qtd>0))return alert("Confira o preço e a quantidade.");
+ const p=db.produtos[c.cod]||Object.values(db.produtos).find(x=>chave(x.nome)===chave(c.nome));
+ if(p&&(qtd!==c.qtd||val!==c.val)){
+  const l=p.lotes.find(x=>x.val===c.val),tira=l?Math.min(l.qtd,c.qtd):0,novo=arred(Math.max(0,tira+qtd-c.qtd));
+  if(l)l.qtd=arred(l.qtd-tira);
+  p.lotes=p.lotes.filter(x=>x.qtd>0);
+  if(novo)p.lotes.push({qtd:novo,val});
+  p.lotes.sort((a,b)=>(a.val||"9999").localeCompare(b.val||"9999"));
+ }
+ Object.assign(c,{preco,qtd,val});salvar();desenhar();toast("Corrigido");
+}
+function corrigirUltima(cod){
+ const n=chave(db.produtos[cod].nome),i=db.compras.map(c=>chave(c.nome)).lastIndexOf(n);
+ i<0?alert("Não há compra registrada deste produto."):editar(i);
+}
+function pegar(i){db.lista[i].pego=!db.lista[i].pego;salvar();desenhar()}
 function passo(b,n){
  const i=b.parentNode.querySelector("input");
  const v=+i.dataset.s;i.value=arred(Math.min(+i.max,Math.max(v,(+i.value||0)+n*v)));
@@ -452,6 +481,6 @@ async function restaurar(el){
 salvar();desenhar();enviarPendentes();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script>
- <script src="familia.js"></script>
+<script src="familia.js"></script>
 </body>
 </html>
