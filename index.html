@@ -54,8 +54,8 @@ nav .on{background:#dff0ea;color:var(--v)}
 <div id="toast" role="status" hidden></div>
 <script>
 // SUPABASE: cole a Project URL e a chave publishable (ou anon). NUNCA a service_role/secret.
-const SB_URL = "";
-const SB_KEY = "";
+const SB_URL = "https://iauvliqwrjxtlqnxttjn.supabase.co";
+const SB_KEY = "sb_publishable_17iFoYylDi-6neKisbhfqA_O_Rm-X_a";
 
 const SETORES = {
  "Limpeza":["Amaciantes","Sabão em pedra","Sabão em pó","Sabão líquido","Desinfetantes","Outros"],
@@ -74,7 +74,7 @@ for(const p of Object.values(db.produtos)){
  if(p.cat==="Carnes"){p.setor="Açougue";p.cat="Outros"}
  if(p.cat==="Frutas e verduras"){p.setor="Hortifruti";p.cat="Outros"}
 }
-let aba="inicio",setor=null,leitor=null;
+let aba="inicio",setor=null,leitor=null,tenho=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const data=d=>d?d.split("-").reverse().join("/"):"sem validade";
@@ -176,7 +176,7 @@ function telaPerdas(){
  return `<h2>Desperdício</h2><div class="aviso">Perdido neste mês: ${real(doMes(db.perdas).reduce((t,x)=>t+x.valor,0))}</div>`+
  db.perdas.slice().reverse().map(x=>`<div class="item"><b>${esc(x.nome)}</b><small>${fmt(x.qtd,x.un)}, ${real(x.valor)}, em ${data(x.dia)}</small></div>`).join("");
 }
-function ir(a){fecharCamera();aba=a;setor=null;desenhar()}
+function ir(a){tenho=false;fecharCamera();aba=a;setor=null;desenhar()}
 
 function desenhar(){
  $("nav").innerHTML=[["inicio","<i>🏠</i>Início"],["estoque","<i>📦</i>Estoque"],["compra","<i>🛒</i>Comprar"],["lista",`<i>📝</i>Lista (${db.lista.length})`]]
@@ -193,10 +193,10 @@ function desenhar(){
  }else if(aba==="compra"){
   h=carrinho();
  }else if(aba==="estoque"&&!setor){
-  h=`<button class="p" onclick="ir('compra')">Fazer compras${db.carrinho.length?` (${db.carrinho.length} no carrinho)`:""}</button><h2>Setores</h2><div class="setores">`+
+  h=`<button class="p" onclick="ir('compra')">Fazer compras${db.carrinho.length?` (${db.carrinho.length} no carrinho)`:""}</button><button class="sec" onclick="registrar()">🏠 Registrar o que já tenho em casa</button><h2>Setores</h2><div class="setores">`+
    Object.keys(SETORES).map(s=>`<button onclick="setor='${s}';desenhar()"><span>${ICONES[s]}</span>${s}</button>`).join("")+`</div>`;
  }else if(aba==="estoque"){
-  h=`<button onclick="ir('estoque')">Voltar</button> <h2>${setor}</h2><button class="p" onclick="ir('compra')">Fazer compras${db.carrinho.length?` (${db.carrinho.length} no carrinho)`:""}</button>`;
+  h=`<button onclick="ir('estoque')">Voltar</button> <h2>${setor}</h2><button class="sec" onclick="registrar()">🏠 Registrar o que já tenho em casa</button><button class="p" onclick="ir('compra')">Fazer compras${db.carrinho.length?` (${db.carrinho.length} no carrinho)`:""}</button>`;
   for(const cat of SETORES[setor]){
    const itens=Object.entries(db.produtos).filter(([,p])=>p.setor===setor&&p.cat===cat);
    if(!itens.length)continue;
@@ -227,12 +227,12 @@ function desenhar(){
 
 function formulario(){
  const s=setor||Object.keys(SETORES)[0];
- $("tela").innerHTML=`<div class="item"><button onclick="ir('compra')">← Voltar ao carrinho</button>
+ $("tela").innerHTML=`<div class="item"><button onclick="ir(tenho?'estoque':'compra')">← Voltar</button>${tenho?'<h2>O que já tenho em casa</h2><p><small>Não conta como gasto. Código de barras é opcional.</small></p>':""}
  <div id="camera"></div><button class="sec" onclick="camera()">📷 Ler código</button>
  <label>Código de barras<input id="cod" inputmode="numeric" onchange="buscar()" placeholder="Leia ou digite"></label>
  <img id="previa" class="foto" alt="" hidden><label>Nome do produto<input id="nome" onchange="precos()"></label><div id="ja"></div>
  Quantidade<div class="baixa"><button aria-label="Menos" onclick="passo(this,-1)">−</button><input id="qtd" type="number" inputmode="decimal" step="any" min="0" max="999" data-s="1" value="1" aria-label="Quantidade"><button aria-label="Mais" onclick="passo(this,1)">+</button></div>
- <label>Preço de 1 unidade, kg ou litro (R$)<input id="preco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
+ <label ${tenho?"hidden":""}>Preço de 1 unidade, kg ou litro (R$)<input id="preco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
  <label>Validade (se quiser)<input id="val" type="date"></label>
  <label>Setor<select id="set" onchange="cats()">${Object.keys(SETORES).map(x=>`<option ${x===s?"selected":""}>${x}</option>`).join("")}</select></label>
  <label>Categoria<select id="cat"></select></label>
@@ -241,8 +241,8 @@ function formulario(){
  <label>Avisar quando restar<input id="min" type="number" min="0" step="any" value="1"></label>
  <label>Quanto a casa usa por semana<input id="semana" type="number" min="0" step="any" inputmode="decimal"></label>
  <label>Foto<input type="file" accept="image/*" capture="environment" onchange="lerFoto(this)"></label></details>
- <button class="p" onclick="if(guardar()){formulario();camera()}">Adicionar e ler o próximo</button>
- <button class="sec" onclick="guardar()">Adicionar e ver o carrinho</button></div>`;
+ <button class="p" onclick="const t=tenho;if(guardar()){tenho=t;formulario();camera()}">Adicionar e ler o próximo</button>
+ <button class="sec" onclick="guardar()">${tenho?"Salvar no estoque":"Adicionar e ver o carrinho"}</button></div>`;
  fotoNova="";cats();scrollTo(0,0);
 }
 function cats(){$("cat").innerHTML=SETORES[$("set").value].map(c=>`<option>${c}</option>`).join("")}
@@ -316,10 +316,17 @@ async function fecharCamera(){
 function guardar(){
  const nome=$("nome").value.trim(),qtd=arred(parseFloat($("qtd").value)),preco=parseFloat($("preco").value);
  if(!nome||!(qtd>0))return alert("Preencha o nome e a quantidade.");
- if(!(preco>0))return alert("Coloque o preço do produto.");
- if(!SEM.includes($("set").value)&&!/^\d{8,14}$/.test($("cod").value.trim()))return alert("Leia ou digite o código de barras. Só açougue e hortifruti podem ficar sem.");
+ if(!tenho&&!(preco>0))return alert("Coloque o preço do produto.");
+ if(!tenho&&!SEM.includes($("set").value)&&!/^\d{8,14}$/.test($("cod").value.trim()))return alert("Leia ou digite o código de barras. Só açougue e hortifruti podem ficar sem.");
  const cod=($("cod").value.trim()||"sem-"+chave(nome)).replace(/[^\p{L}\p{N}-]/gu,"");
  if(fotoNova)db.fotos[chave(nome)]=fotoNova;
+ if(tenho){
+  const p=db.produtos[cod]||{lotes:[]};
+  Object.assign(p,{nome,setor:$("set").value,cat:$("cat").value,min:parseFloat($("min").value)||0,un:$("un").value,semana:parseFloat($("semana").value)||0});
+  p.lotes.push({qtd,val:$("val").value});db.produtos[cod]=p;
+  salvar();ir("estoque");toast(nome+" foi para o estoque");
+  return true;
+ }
  db.carrinho.push({cod,nome,qtd,preco,val:$("val").value,setor:$("set").value,cat:$("cat").value,min:parseFloat($("min").value)||0,un:$("un").value,semana:parseFloat($("semana").value)||0});
  salvar();ir("compra");toast(nome+" foi para o carrinho");
  return true;
@@ -344,6 +351,8 @@ function finalizar(){
  if(!mercado)return alert("Informe o mercado.");
  const id=Date.now(),t=soma(db.carrinho);
  for(const {cod,nome,qtd,preco,val,setor,cat,min,un,semana} of db.carrinho){
+  const s=Object.keys(db.produtos).find(k=>k.startsWith("sem-")&&chave(db.produtos[k].nome)===chave(nome));
+  if(s&&s!==cod&&!db.produtos[cod]){db.produtos[cod]=db.produtos[s];delete db.produtos[s];db.lista=db.lista.filter(x=>x.cod!==s)}
   const p=db.produtos[cod]||{lotes:[]};
   Object.assign(p,{nome,setor,cat,min,un,semana});
   p.lotes.push({qtd,val});
@@ -388,8 +397,19 @@ function gravar(i){
 }
 function corrigirUltima(cod){
  const n=chave(db.produtos[cod].nome),i=db.compras.map(c=>chave(c.nome)).lastIndexOf(n);
- i<0?alert("Não há compra registrada deste produto."):editar(i);
+ i<0?editarEstoque(cod):editar(i);
 }
+function editarEstoque(cod){
+ const p=db.produtos[cod];
+ $("tela").innerHTML=`<div class="item"><h2>Corrigir: ${esc(p.nome)}</h2>`+p.lotes.map((l,i)=>`<label>Quantidade<input id="q${i}" type="number" step="any" min="0" value="${l.qtd}"></label><label>Validade<input id="v${i}" type="date" value="${esc(l.val)}"></label>`).join("")+
+ `<button class="p" onclick="gravarEstoque('${cod}')">Salvar correção</button><button class="sec" onclick="desenhar()">Cancelar</button></div>`;
+}
+function gravarEstoque(cod){
+ const p=db.produtos[cod];
+ p.lotes=p.lotes.map((l,i)=>({qtd:arred(+$("q"+i).value||0),val:$("v"+i).value})).filter(l=>l.qtd>0);
+ salvar();desenhar();toast("Corrigido");
+}
+function registrar(){tenho=true;formulario();camera()}
 function pegar(i){db.lista[i].pego=!db.lista[i].pego;salvar();desenhar()}
 function passo(b,n){
  const i=b.parentNode.querySelector("input");
