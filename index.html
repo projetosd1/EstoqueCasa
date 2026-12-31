@@ -123,10 +123,15 @@ async function lerFoto(el){
  }catch(e){alert("Não consegui ler essa foto.")}
 }
 function mercados(){
- const g={};
- for(const c of db.compras.slice().reverse())(g[c.mercado||"Mercado não informado"]??=[]).push(c);
- return `<h2>Mercados</h2><div class="aviso">Total gasto: ${real(soma(db.compras))}</div>`+(Object.entries(g).map(([m,l])=>`<details class="item"><summary><b>${esc(m)}</b> <small>Neste mês: ${real(soma(doMes(l)))}. Total: ${real(soma(l))}</small></summary>`+
-  l.map(c=>`<div class="item linha esq">${foto(c.nome)}<div><b>${esc(c.nome)}</b><small>${real(c.preco)} em ${data(c.dia)}</small><small>Validade: ${data(c.val)}</small>${c.preco>0&&compras(c.nome).length>1&&c.preco===maisBarato(c.nome).preco?"<small><b>Menor preço que você já pagou</b></small>":""}</div></div>`).join("")+"</details>").join("")||"<p>Os mercados aparecem depois da primeira compra.</p>");
+ if(!db.lista.length)return "<h2>Onde comprar</h2><p>Sua lista de compras está vazia.</p>";
+ const g={},sem=[];
+ for(const x of db.lista){
+  const c=maisBarato(x.nome);
+  if(c&&c.mercado)(g[c.mercado]??=[]).push({nome:x.nome,c});else sem.push(x.nome);
+ }
+ return "<h2>Onde comprar</h2><p><small>Menor preço que você já registrou. Os preços podem ter mudado.</small></p>"+
+ Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([m,l])=>`<div class="item"><b>${esc(m)}</b><small>${l.length} ${l.length>1?"itens":"item"}</small>${l.map(x=>`<p>${esc(x.nome)}, ${real(x.c.preco)}<small>em ${data(x.c.dia)}</small></p>`).join("")}</div>`).join("")+
+ (sem.length?`<div class="item"><b>Sem preço ou mercado registrado</b>${sem.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:"");
 }
 function rapido(i){
  const [n,set,cat]=RAPIDOS[i]||["","Hortifruti","Outros"];
@@ -151,9 +156,16 @@ function grafico(titulo,f,lista){
  return `<h2>${titulo}</h2>`+(Object.entries(g).map(([k,v])=>`<div class="item">${esc(k)}: <b>${real(v)}</b><div class="barra"><div style="width:${v/max*100}%"></div></div></div>`).join("")||"<p>Sem compras ainda.</p>");
 }
 const telaGraficos=()=>grafico("Gasto por mês",c=>c.dia.slice(5,7)+"/"+c.dia.slice(0,4),db.compras)+grafico("Por setor neste mês",c=>c.setor||"Sem setor",doMes(db.compras))+grafico("Por mercado neste mês",c=>c.mercado||"Não informado",doMes(db.compras));
-function telaValidade(){
- const l=Object.entries(db.produtos).flatMap(([cod,p])=>p.lotes.map((x,i)=>({cod,p,i,...x}))).sort((a,b)=>(a.val||"9999").localeCompare(b.val||"9999"));
- return "<h2>Use primeiro</h2>"+(l.map(x=>`<div class="item ${x.val&&dias(x.val)<=15?"baixo":""}"><b>${esc(x.p.nome)}</b><small>${fmt(x.qtd,x.p.un)}, validade ${data(x.val)}</small>${x.val?`<small class="${dias(x.val)<0?"ruim":""}">${dias(x.val)<0?"Vencido":"Faltam "+dias(x.val)+" dia(s)"}</small>`:""}<button onclick="jogar('${x.cod}',${x.i})">Joguei fora</button></div>`).join("")||"<p>O estoque está vazio.</p>");
+function vencendo(){
+ return Object.entries(db.produtos).flatMap(([cod,p])=>p.lotes.map((x,i)=>({cod,p,i,...x}))).filter(x=>x.val&&dias(x.val)<=15).sort((a,b)=>a.val.localeCompare(b.val));
+}
+const emFalta=()=>Object.values(db.produtos).filter(acabando);
+function telaAvisos(){
+ const v=vencendo(),f=emFalta();
+ return "<h2>Avisos</h2>"+
+ (v.length?"<h2>Vencendo</h2>"+v.map(x=>`<div class="item"><b>${esc(x.p.nome)}</b><small class="${dias(x.val)<0?"ruim":""}">${dias(x.val)<0?"Venceu em":"Vence em"} ${data(x.val)}, ${fmt(x.qtd,x.p.un)}</small><button onclick="jogar('${x.cod}',${x.i})">Joguei fora</button></div>`).join(""):"")+
+ (f.length?"<h2>Acabando</h2>"+f.map(p=>`<div class="item"><b>${esc(p.nome)}</b><small>${total(p)?fmt(total(p),p.un)+" "+previsao(p):"Acabou"}</small></div>`).join(""):"")+
+ (v.length||f.length?"":"<p>Nada vencendo nem acabando.</p>");
 }
 function jogar(cod,i){
  if(!confirm("Registrar como desperdício?"))return;
@@ -166,26 +178,15 @@ function telaPerdas(){
 }
 function ir(a){fecharCamera();aba=a;setor=null;desenhar()}
 
-function avisos(){
- let h="";
- for(const p of Object.values(db.produtos)){
-  if(acabando(p))h+=`<div class="aviso">${!total(p)?"Acabou":duraDias(p)!==null&&duraDias(p)<7?"Não dá para mais uma semana":"Está acabando"}: ${esc(p.nome)} ${total(p)?previsao(p):""}</div>`;
-  for(const l of p.lotes)if(l.val&&dias(l.val)<=15)
-   h+=`<div class="aviso ${dias(l.val)<0?"ruim":""}">${esc(p.nome)} ${dias(l.val)<0?"venceu em":"vence em"} ${data(l.val)}</div>`;
- }
- return h;
-}
-
 function desenhar(){
  $("nav").innerHTML=[["inicio","<i>🏠</i>Início"],["estoque","<i>📦</i>Estoque"],["compra","<i>🛒</i>Comprar"],["lista",`<i>📝</i>Lista (${db.lista.length})`]]
   .map(([a,n])=>`<button class="${a===aba?"on":""}" onclick="ir('${a}')">${n}</button>`).join("");
  let h="";
  if(aba==="inicio"){
-  const av=avisos(),lista=av?av.split(/(?=<div class="aviso)/):[];
+  const n=vencendo().length+emFalta().length;
   h=`<div class="heroi">Gasto neste mês<strong>${real(gastoMes())}</strong><button class="p" onclick="ir('compra')">🛒 Fazer compras</button></div>`+alertaOrc()+
-  (lista.length?"<h2>Atenção</h2>"+lista.slice(0,3).join("")+(lista.length>3?`<details class="extra"><summary>Ver mais ${lista.length-3}</summary>${lista.slice(3).join("")}</details>`:""):"")+
-  `<h2>O que você quer ver?</h2><div class="setores">`+[["validade","⏰","Use primeiro"],["orcamento","💰","Orçamento"],["graficos","📊","Gráficos"],["historico","🧾","Histórico"],["mercados","🏪","Mercados"],["desperdicio","🗑️","Desperdício"],["ajuda","💬","Ajuda"]].map(([a,i,n])=>`<button onclick="ir('${a}')"><span>${i}</span>${n}</button>`).join("")+"</div>";
- }else if(aba==="validade"){h=telaValidade();
+  `<h2>O que você quer ver?</h2><div class="setores">`+[["validade","🔔",n?`Avisos (${n})`:"Avisos"],["orcamento","💰","Orçamento"],["graficos","📊","Gráficos"],["historico","🧾","Histórico"],["mercados","🏪","Onde comprar"],["desperdicio","🗑️","Desperdício"],["ajuda","💬","Ajuda"]].map(([a,i,n])=>`<button onclick="ir('${a}')"><span>${i}</span>${n}</button>`).join("")+"</div>";
+ }else if(aba==="validade"){h=telaAvisos();
  }else if(aba==="orcamento"){h=telaOrcamento();
  }else if(aba==="graficos"){h=telaGraficos();
  }else if(aba==="desperdicio"){h=telaPerdas();
@@ -254,7 +255,19 @@ async function naInternet(cod){
   const [,setor,cat]=PALPITES.find(x=>x[0].test((nome+" "+p.categories_tags).toLowerCase()));
   return {nome,setor,cat,img:p.image_front_small_url};
  };
- try{return await Promise.any(["openfoodfacts","openproductsfacts","openbeautyfacts"].map(uma))}catch(e){return null}
+ try{return await Promise.any(["openfoodfacts","openproductsfacts","openbeautyfacts"].map(uma))}catch(e){}
+ return noCosmos(cod);
+}
+async function noCosmos(cod){
+ if(!SB_URL)return null;
+ try{
+  const r=await fetch(`${SB_URL}/functions/v1/produto?cod=${encodeURIComponent(cod)}`,{headers:{apikey:SB_KEY},signal:AbortSignal.timeout(8000)});
+  if(!r.ok)return null;
+  const {nome}=await r.json();
+  if(!nome)return null;
+  const [,setor,cat]=PALPITES.find(x=>x[0].test(nome.toLowerCase()));
+  return {nome,setor,cat};
+ }catch(e){return null}
 }
 function preencher(p){
  $("previa").hidden=true;
@@ -266,14 +279,23 @@ function preencher(p){
 }
 async function buscar(){
  const campo=$("cod"),cod=campo.value.trim(),p=db.produtos[cod]||db.carrinho.find(x=>x.cod===cod);
- if(p)return preencher(p);
- if(!/^\\d{8,14}$/.test(cod))return;
+ if(p){preencher(p);$("ja").insertAdjacentHTML("beforeend",`<div class="aviso">Já salvo no app como: ${esc(p.nome)}<button class="sec" onclick="corrigir()">Produto errado? Buscar na internet</button></div>`);return}
+ if(!/^\d{8,14}$/.test(cod))return;
  $("ja").innerHTML='<div class="aviso">Procurando o produto…</div>';
  const n=await naInternet(cod);
  if(!campo.isConnected||campo.value.trim()!==cod)return;
  $("ja").innerHTML="";
  if(n&&!$("nome").value)preencher(n);
  else if(!n){$("ja").innerHTML='<div class="aviso">Não achei este produto. Escreva o nome e escolha o setor. Só precisa na primeira vez.</div>';$("nome").focus()}
+}
+async function corrigir(){
+ const campo=$("cod"),cod=campo.value.trim();
+ $("ja").innerHTML='<div class="aviso">Procurando o produto…</div>';
+ const n=await naInternet(cod);
+ if(!campo.isConnected||campo.value.trim()!==cod)return;
+ $("ja").innerHTML="";
+ if(n)preencher(n);
+ else{$("nome").value="";$("previa").hidden=true;$("ja").innerHTML='<div class="aviso">Não achei na internet. Escreva o nome certo.</div>';$("nome").focus()}
 }
 async function camera(){
  if(!window.Html5Qrcode)return alert("Leitor não carregou. Digite o código.");
